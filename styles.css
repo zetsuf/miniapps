@@ -61,11 +61,39 @@ html, body {
   max-width: 150px;
 }
 
+/* ビュー切り替え＋曜日タブの行 */
+.tabs-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+.view-toggle {
+  flex: 0 0 auto;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.view-toggle button {
+  border: none;
+  background: var(--surface);
+  color: var(--text-soft);
+  padding: 6px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.view-toggle button.active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
 /* 曜日タブ */
 .day-tabs {
+  flex: 1;
   display: flex;
   gap: 6px;
-  padding: 0 16px 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -331,3 +359,75 @@ html, body {
   margin: 4px 0 14px;
 }
 .check-row input { width: 18px; height: 18px; }
+
+/* ---------- 週表示 ---------- */
+.grid tr.day-sep td {
+  background: #eef2ff;
+  color: #3949ab;
+  font-weight: 700;
+  text-align: left;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+}
+.grid th.sp {
+  font-size: 0.62rem;
+  line-height: 1.15;
+  padding: 4px 2px;
+}
+.grid.week { min-width: 640px; }
+.grid.week td.cell { height: 40px; }
+.grid.week .cell-sub { font-size: 0.78rem; }
+.grid.week .cell-teacher { font-size: 0.6rem; }
+
+/* ---------- クラス別教科時数 ---------- */
+.class-subjects { display: flex; flex-direction: column; gap: 10px; }
+.class-subj-card {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.class-subj-name { font-weight: 700; flex: 0 0 auto; padding-top: 3px; }
+.subj-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.subj-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 0.85rem;
+}
+.subj-chip b {
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+/* ---------- 教科の担当 ---------- */
+.sub-title { font-size: 0.95rem; margin: 20px 0 6px; }
+.sync-note { color: var(--text-soft); font-size: 0.82rem; margin: 0 0 10px; }
+.teacher-select {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 0.95rem;
+  max-width: 130px;
+}
+
+/* 横スクロールしても組名・曜日ラベルが見えるように固定 */
+.grid tr th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.grid tr.day-sep td span {
+  position: sticky;
+  left: 12px;
+  display: inline-block;
+}
