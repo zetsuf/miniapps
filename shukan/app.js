@@ -5,8 +5,20 @@
   'use strict';
 
   const STORAGE_KEY = 'shukan-v1';
+  const DATA_VERSION = 2;
   const DAYS = ['月', '火', '水', '木', '金'];
-  const PERIODS = ['朝', '1', '2', '3', '4', '5', '6'];
+  // count:true の枠だけを時数にカウントする（重複チェックは全枠が対象）
+  const PERIODS = [
+    { label: '朝', count: false },
+    { label: '1', count: true },
+    { label: '2', count: true },
+    { label: '3', count: true },
+    { label: '4', count: true },
+    { label: '給食掃除', count: false },
+    { label: '5', count: true },
+    { label: '6', count: true },
+    { label: '帰りの会', count: false },
+  ];
   const SUBJECTS = ['国', '社', '算', '数', '理', '英', '音', '図', '家', '体', '道', '総', '学', '書', '外', 'ふ', 'クラブ', '委員会'];
   const COLORS = ['#fbb6ce', '#fde68a', '#93c5fd', '#86efac', '#f0abfc', '#fdba74', '#5eead4', '#c4b5fd', '#fca5a5', '#d9f99d'];
 
@@ -14,17 +26,46 @@
   let state = load();
 
   function load() {
+    let s = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) s = JSON.parse(raw);
     } catch (_) {}
-    const monday = nearestMonday(new Date());
-    return {
-      teachers: [],
-      classCount: 4,
-      weeks: [{ id: uid(), start: fmtDate(monday), cells: {} }],
-      currentWeekId: null,
-    };
+    if (!s) {
+      const monday = nearestMonday(new Date());
+      s = {
+        v: DATA_VERSION,
+        teachers: [],
+        classCount: 4,
+        weeks: [{ id: uid(), start: fmtDate(monday), cells: {} }],
+        currentWeekId: null,
+        subjectMap: {},
+        viewMode: 'week',
+      };
+    }
+    return migrate(s);
+  }
+
+  function migrate(s) {
+    if (!s.v) {
+      // v1→v2: 「給食掃除」「帰りの会」の枠追加で時限indexが変わったため再割り当て
+      // 旧: 0=朝, 1〜4, 5=5時間目, 6=6時間目 → 新: 5時間目→6, 6時間目→7
+      for (const w of s.weeks || []) {
+        const cells = {};
+        for (const [key, cell] of Object.entries(w.cells || {})) {
+          const m = key.match(/^d(\d+)p(\d+)c(\d+)$/);
+          if (!m) continue;
+          let p = Number(m[2]);
+          if (p >= 5) p += 1;
+          cells[`d${m[1]}p${p}c${m[3]}`] = cell;
+        }
+        w.cells = cells;
+      }
+      s.v = DATA_VERSION;
+    }
+    if (!s.subjectMap) s.subjectMap = {};
+    if (!s.viewMode) s.viewMode = 'week';
+    return s;
   }
 
   function save() {
@@ -78,15 +119,20 @@
     return state.teachers.find((t) => t.id === id) || null;
   }
 
+  function periodName(i) {
+    return PERIODS[i].count ? `${PERIODS[i].label}時間目` : PERIODS[i].label;
+  }
+
   // ---------- 集計 ----------
-  // 週内の時数（1〜6時間目のみ。朝=periodIdx 0 は除外）
+  // 週内の先生別時数（count:true の枠のみ。朝・給食掃除・帰りの会は除外）
   function weekHours(week) {
     const hours = {};
     for (const [key, cell] of Object.entries(week.cells)) {
       if (!cell || !cell.t) continue;
       const m = key.match(/^d(\d+)p(\d+)c(\d+)$/);
       if (!m) continue;
-      if (Number(m[2]) === 0) continue; // 朝は時数に含めない
+      const p = Number(m[2]);
+      if (!PERIODS[p] || !PERIODS[p].count) continue;
       hours[cell.t] = (hours[cell.t] || 0) + 1;
     }
     return hours;
@@ -101,6 +147,23 @@
       for (const [t, n] of Object.entries(h)) total[t] = (total[t] || 0) + n;
     }
     return total;
+  }
+
+  // クラス別・教科別の週時数（count:true の枠のみ）
+  function classSubjectHours(week) {
+    const byClass = [];
+    for (let c = 0; c < state.classCount; c++) byClass.push({});
+    for (const [key, cell] of Object.entries(week.cells)) {
+      if (!cell || !cell.sub) continue;
+      const m = key.match(/^d(\d+)p(\d+)c(\d+)$/);
+      if (!m) continue;
+      const p = Number(m[2]);
+      const c = Number(m[3]);
+      if (!PERIODS[p] || !PERIODS[p].count) continue;
+      if (c >= state.classCount) continue;
+      byClass[c][cell.sub] = (byClass[c][cell.sub] || 0) + 1;
+    }
+    return byClass;
   }
 
   // 重複検出：同じ曜日・同じ時間に同じ先生が複数の組に入っているもの
@@ -133,10 +196,12 @@
   // ---------- 描画 ----------
   function render() {
     renderWeekSelect();
+    renderViewToggle();
     renderDayTabs();
     renderGrid();
     renderConflicts();
     renderSummary();
+    renderClassSubjects();
   }
 
   function renderWeekSelect() {
@@ -153,10 +218,28 @@
     }
   }
 
+  function renderViewToggle() {
+    const box = $('viewToggle');
+    box.innerHTML = '';
+    for (const [mode, label] of [['week', '週'], ['day', '日']]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.className = state.viewMode === mode ? 'active' : '';
+      btn.addEventListener('click', () => {
+        state.viewMode = mode;
+        save();
+        render();
+      });
+      box.appendChild(btn);
+    }
+  }
+
   function renderDayTabs() {
     const nav = $('dayTabs');
-    const week = currentWeek();
     nav.innerHTML = '';
+    if (state.viewMode !== 'day') return;
+    const week = currentWeek();
     DAYS.forEach((name, i) => {
       const btn = document.createElement('button');
       btn.className = 'day-tab' + (i === currentDay ? ' active' : '');
@@ -169,43 +252,71 @@
     });
   }
 
+  function periodHeaderHtml() {
+    return PERIODS.map((p) => {
+      if (!p.count && p.label.length > 2) {
+        const parts = p.label === '給食掃除' ? '給食<br>掃除' : '帰り<br>の会';
+        return `<th class="sp">${parts}</th>`;
+      }
+      return `<th>${p.label}</th>`;
+    }).join('');
+  }
+
+  function buildCellTd(week, dayIdx, periodIdx, classIdx, conflictKeys) {
+    const key = cellKey(dayIdx, periodIdx, classIdx);
+    const cell = week.cells[key];
+    const td = document.createElement('td');
+    td.className = 'cell';
+    if (cell && (cell.sub || cell.t)) {
+      const teacher = cell.t ? teacherById(cell.t) : null;
+      if (teacher) td.style.background = teacher.color;
+      td.innerHTML =
+        `<span class="cell-sub">${esc(cell.sub || '')}</span>` +
+        `<span class="cell-teacher">${teacher ? esc(teacher.name) : ''}</span>`;
+    }
+    if (conflictKeys.has(key)) td.classList.add('conflict');
+    td.addEventListener('click', () => {
+      currentDay = dayIdx;
+      openCellSheet(key, dayIdx, classIdx, periodIdx);
+    });
+    return td;
+  }
+
   function renderGrid() {
     const table = $('grid');
     const week = currentWeek();
     const conflicts = findConflicts(week);
     const conflictKeys = new Set();
     for (const cf of conflicts) {
-      if (cf.dayIdx !== currentDay) continue;
+      if (state.viewMode === 'day' && cf.dayIdx !== currentDay) continue;
       for (const c of cf.classes) conflictKeys.add(cellKey(cf.dayIdx, cf.periodIdx, c));
     }
 
     table.innerHTML = '';
+    table.classList.toggle('week', state.viewMode === 'week');
+
     const head = document.createElement('tr');
-    head.innerHTML = '<th></th>' + PERIODS.map((p) => `<th>${p}</th>`).join('');
+    head.innerHTML = '<th></th>' + periodHeaderHtml();
     table.appendChild(head);
 
-    for (let c = 0; c < state.classCount; c++) {
-      const tr = document.createElement('tr');
-      const th = document.createElement('th');
-      th.textContent = `${c + 1}組`;
-      tr.appendChild(th);
-      for (let p = 0; p < PERIODS.length; p++) {
-        const key = cellKey(currentDay, p, c);
-        const cell = week.cells[key];
-        const td = document.createElement('td');
-        td.className = 'cell';
-        if (cell && (cell.sub || cell.t)) {
-          const teacher = cell.t ? teacherById(cell.t) : null;
-          if (teacher) td.style.background = teacher.color;
-          td.innerHTML =
-            `<span class="cell-sub">${esc(cell.sub || '')}</span>` +
-            `<span class="cell-teacher">${teacher ? esc(teacher.name) : ''}</span>`;
-        }
-        if (conflictKeys.has(key)) td.classList.add('conflict');
-        td.addEventListener('click', () => openCellSheet(key, c, p));
-        tr.appendChild(td);
+    const days = state.viewMode === 'week' ? DAYS.map((_, i) => i) : [currentDay];
+    for (const d of days) {
+      if (state.viewMode === 'week') {
+        const sep = document.createElement('tr');
+        sep.className = 'day-sep';
+        sep.innerHTML = `<td colspan="${PERIODS.length + 1}"><span>${DAYS[d]}曜日 ${dayDate(week, d)}</span></td>`;
+        table.appendChild(sep);
       }
-      table.appendChild(tr);
+      for (let c = 0; c < state.classCount; c++) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = `${c + 1}組`;
+        tr.appendChild(th);
+        for (let p = 0; p < PERIODS.length; p++) {
+          tr.appendChild(buildCellTd(week, d, p, c, conflictKeys));
+        }
+        table.appendChild(tr);
+      }
     }
   }
 
@@ -223,11 +334,12 @@
     for (const cf of conflicts) {
       const t = teacherById(cf.teacherId);
       const li = document.createElement('li');
-      const period = cf.periodIdx === 0 ? '朝' : `${PERIODS[cf.periodIdx]}時間目`;
       const classes = cf.classes.map((c) => `${c + 1}組`).join('・');
-      li.textContent = `${dayDate(week, cf.dayIdx)}(${DAYS[cf.dayIdx]}) ${period}：${t ? t.name : '?'} が ${classes} で重複`;
+      li.textContent = `${dayDate(week, cf.dayIdx)}(${DAYS[cf.dayIdx]}) ${periodName(cf.periodIdx)}：${t ? t.name : '?'} が ${classes} で重複`;
       li.addEventListener('click', () => {
         currentDay = cf.dayIdx;
+        state.viewMode = 'day';
+        save();
         render();
       });
       list.appendChild(li);
@@ -254,18 +366,37 @@
     }
   }
 
+  // クラス別の教科時数（例：1組 国3 社3 算4 …）
+  function renderClassSubjects() {
+    const box = $('classSubjects');
+    const week = currentWeek();
+    const byClass = classSubjectHours(week);
+    box.innerHTML = '';
+    byClass.forEach((subs, c) => {
+      const card = document.createElement('div');
+      card.className = 'class-subj-card';
+      const chips = Object.entries(subs)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'))
+        .map(([sub, n]) => `<span class="subj-chip">${esc(sub)}<b>${n}</b></span>`)
+        .join('');
+      card.innerHTML =
+        `<span class="class-subj-name">${c + 1}組</span>` +
+        `<div class="subj-chips">${chips || '<span class="empty">まだ入力がありません</span>'}</div>`;
+      box.appendChild(card);
+    });
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
   // ---------- セル編集 ----------
-  function openCellSheet(key, classIdx, periodIdx) {
+  function openCellSheet(key, dayIdx, classIdx, periodIdx) {
     const week = currentWeek();
     const cell = week.cells[key] || {};
     editingKey = key;
     editingTeacher = cell.t || null;
-    const period = periodIdx === 0 ? '朝' : `${PERIODS[periodIdx]}時間目`;
-    $('cellTitle').textContent = `${dayDate(week, currentDay)}(${DAYS[currentDay]}) ${classIdx + 1}組 ${period}`;
+    $('cellTitle').textContent = `${dayDate(week, dayIdx)}(${DAYS[dayIdx]}) ${classIdx + 1}組 ${periodName(periodIdx)}`;
     $('cellSubject').value = cell.sub || '';
     renderTeacherChips();
     openSheet('cellSheet');
@@ -291,6 +422,15 @@
       box.appendChild(chip);
     }
   }
+
+  // 教科を入力すると担当の先生を自動選択（コマ単位でチップから上書き可能）
+  $('cellSubject').addEventListener('input', (e) => {
+    const t = state.subjectMap[e.target.value.trim()];
+    if (t && teacherById(t)) {
+      editingTeacher = t;
+      renderTeacherChips();
+    }
+  });
 
   $('cellSaveBtn').addEventListener('click', () => {
     const week = currentWeek();
@@ -348,6 +488,9 @@
             }
           }
         }
+        for (const [sub, tid] of Object.entries(state.subjectMap)) {
+          if (tid === t.id) delete state.subjectMap[sub];
+        }
         save();
         renderTeacherList();
         render();
@@ -357,7 +500,50 @@
       ul.appendChild(li);
     }
     $('classCount').textContent = `${state.classCount}組`;
+    renderSubjectMap();
   }
+
+  // 教科⇔担当の先生の対応表
+  function renderSubjectMap() {
+    const ul = $('subjectMapList');
+    ul.innerHTML = '';
+    for (const [sub, tid] of Object.entries(state.subjectMap)) {
+      const t = teacherById(tid);
+      const li = document.createElement('li');
+      li.innerHTML =
+        `<span class="manage-name"><strong>${esc(sub)}</strong> → ` +
+        `${t ? `<span class="color-dot" style="background:${t.color}"></span>${esc(t.name)}` : '?'}</span>`;
+      const del = document.createElement('button');
+      del.className = 'mini-btn danger';
+      del.textContent = '削除';
+      del.addEventListener('click', () => {
+        delete state.subjectMap[sub];
+        save();
+        renderSubjectMap();
+      });
+      li.appendChild(del);
+      ul.appendChild(li);
+    }
+    const sel = $('newSubjectTeacher');
+    sel.innerHTML = '';
+    for (const t of state.teachers) {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      sel.appendChild(opt);
+    }
+  }
+
+  $('addSubjectMapBtn').addEventListener('click', () => {
+    const input = $('newSubjectInput');
+    const sub = input.value.trim();
+    const tid = $('newSubjectTeacher').value;
+    if (!sub || !tid) return;
+    state.subjectMap[sub] = tid;
+    input.value = '';
+    save();
+    renderSubjectMap();
+  });
 
   $('addTeacherBtn').addEventListener('click', () => {
     const input = $('newTeacherInput');
@@ -475,5 +661,6 @@
     datalist.appendChild(opt);
   }
 
+  save(); // マイグレーション結果を保存
   render();
 })();

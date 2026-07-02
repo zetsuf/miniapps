@@ -22,7 +22,10 @@
         </button>
       </div>
     </div>
-    <nav id="dayTabs" class="day-tabs"></nav>
+    <div class="tabs-row">
+      <div id="viewToggle" class="view-toggle"></div>
+      <nav id="dayTabs" class="day-tabs"></nav>
+    </div>
   </header>
 
   <main class="content">
@@ -35,7 +38,7 @@
     <!-- 週案グリッド（選択中の曜日） -->
     <section class="grid-wrap">
       <table id="grid" class="grid"></table>
-      <p class="hint">セルをタップして教科と先生を入力。時数は1〜6時間目をカウントします（朝は含みません）。</p>
+      <p class="hint">セルをタップして教科と先生を入力。時数は1〜6時間目をカウントします（朝・給食掃除・帰りの会は含みません）。</p>
     </section>
 
     <!-- 先生別時数 -->
@@ -48,6 +51,13 @@
         <tbody id="summaryBody"></tbody>
       </table>
       <p class="hint">累計は保存されているすべての週のうち、選択中の週までの合計です。</p>
+    </section>
+
+    <!-- クラス別教科時数 -->
+    <section class="summary">
+      <h2 class="section-title">クラス別教科時数</h2>
+      <div id="classSubjects" class="class-subjects"></div>
+      <p class="hint">1〜6時間目に入力された教科を、クラスごとに1週間分数えています。</p>
     </section>
   </main>
 
@@ -91,6 +101,15 @@
           <span id="classCount" class="stepper-val"></span>
           <button id="classPlus" class="stepper-btn" type="button">＋</button>
         </div>
+      </div>
+
+      <h3 class="sub-title">教科の担当</h3>
+      <p class="sync-note">教科に担当の先生を決めておくと、セルに教科を入力したとき自動でその先生が選ばれます（コマごとに別の先生へ変更もできます）。</p>
+      <ul id="subjectMapList" class="manage-list"></ul>
+      <div class="join-row">
+        <input id="newSubjectInput" type="text" list="subjectList" placeholder="教科（例：算）" autocomplete="off" />
+        <select id="newSubjectTeacher" class="teacher-select" aria-label="担当の先生"></select>
+        <button id="addSubjectMapBtn" class="btn btn-primary" type="button">追加</button>
       </div>
     </div>
   </div>
