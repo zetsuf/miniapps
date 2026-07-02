@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>週案・時数カウント</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1 class="app-title">週案・時数</h1>
+      <div class="header-actions">
+        <select id="weekSelect" class="week-select" aria-label="週を選択"></select>
+        <button id="weekMenuBtn" class="icon-btn" aria-label="週の管理">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V9h14v10ZM5 7V5h14v2H5Z"/></svg>
+        </button>
+        <button id="teacherBtn" class="icon-btn" aria-label="先生の管理">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 0a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-2.67 0-8 1.34-8 4v3h16v-3c0-2.66-5.33-4-8-4Zm8 0c-.29 0-.62.02-.97.05A4.77 4.77 0 0 1 18 17v3h6v-3c0-2.66-5.33-4-8-4Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="dayTabs" class="day-tabs"></nav>
+  </header>
+
+  <main class="content">
+    <!-- 重複警告 -->
+    <section id="conflictBox" class="conflict-box" hidden>
+      <h2 class="section-title warn">⚠ 先生の重複</h2>
+      <ul id="conflictList" class="conflict-list"></ul>
+    </section>
+
+    <!-- 週案グリッド（選択中の曜日） -->
+    <section class="grid-wrap">
+      <table id="grid" class="grid"></table>
+      <p class="hint">セルをタップして教科と先生を入力。時数は1〜6時間目をカウントします（朝は含みません）。</p>
+    </section>
+
+    <!-- 先生別時数 -->
+    <section class="summary">
+      <h2 class="section-title">先生別時数</h2>
+      <table id="summaryTable" class="summary-table">
+        <thead>
+          <tr><th>先生</th><th>今週</th><th>累計</th></tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+      <p class="hint">累計は保存されているすべての週のうち、選択中の週までの合計です。</p>
+    </section>
+  </main>
+
+  <!-- セル編集シート -->
+  <div id="cellSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 id="cellTitle" class="sheet-title"></h2>
+      <label class="field">
+        <span class="field-label">教科</span>
+        <input id="cellSubject" type="text" list="subjectList" placeholder="例）国" autocomplete="off" />
+        <datalist id="subjectList"></datalist>
+      </label>
+      <div class="field">
+        <span class="field-label">先生</span>
+        <div id="cellTeachers" class="teacher-chips"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="cellClearBtn" class="btn btn-danger">クリア</button>
+        <button type="button" id="cellSaveBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 先生管理シート -->
+  <div id="teacherSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">先生の管理</h2>
+      <ul id="teacherList" class="manage-list"></ul>
+      <div class="join-row">
+        <input id="newTeacherInput" type="text" placeholder="先生の名前" autocomplete="off" />
+        <button id="addTeacherBtn" class="btn btn-primary" type="button">追加</button>
+      </div>
+      <div class="field class-count-row">
+        <span class="field-label">組の数</span>
+        <div class="stepper">
+          <button id="classMinus" class="stepper-btn" type="button">−</button>
+          <span id="classCount" class="stepper-val"></span>
+          <button id="classPlus" class="stepper-btn" type="button">＋</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 週管理シート -->
+  <div id="weekSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">週の管理</h2>
+      <label class="field">
+        <span class="field-label">新しい週（月曜日の日付）</span>
+        <input id="newWeekDate" type="date" />
+      </label>
+      <label class="check-row">
+        <input id="copyPrevWeek" type="checkbox" checked />
+        <span>いちばん近い週の内容をコピーする</span>
+      </label>
+      <button id="addWeekBtn" class="btn btn-primary" type="button">＋ この週を追加</button>
+      <button id="deleteWeekBtn" class="btn btn-danger-full" type="button">選択中の週を削除</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
