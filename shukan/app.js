@@ -68,8 +68,21 @@
     return s;
   }
 
-  function save() {
+  function saveLocal() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+  function save() {
+    saveLocal();
+    if (window.Sync && window.Sync.isConnected()) window.Sync.push(state);
+  }
+
+  // 同期相手（他端末）からの更新を反映
+  function applyRemote(remote) {
+    if (!remote || !Array.isArray(remote.weeks) || !remote.weeks.length) return;
+    state = migrate(remote);
+    saveLocal(); // ローカル保存のみ（push し返さない・エコー防止）
+    closeSheets(); // 編集中シートは editingKey/editingTeacher が古くなるため閉じる
+    render();
   }
 
   function uid() {
@@ -653,6 +666,74 @@
     openSheet('weekSheet');
   });
 
+  // ---------- 同期UI ----------
+  const syncBtn = $('syncBtn');
+  const syncEls = {
+    noConfig: $('syncNoConfig'),
+    disconnected: $('syncDisconnected'),
+    connected: $('syncConnected'),
+    codeText: $('syncCodeText'),
+    createBtn: $('createCodeBtn'),
+    joinInput: $('joinInput'),
+    joinBtn: $('joinBtn'),
+    copyBtn: $('copyCodeBtn'),
+    disconnectBtn: $('disconnectBtn'),
+    error: $('syncError'),
+  };
+
+  function renderSyncSheet() {
+    const configured = window.Sync && window.Sync.isConfigured();
+    const connected = window.Sync && window.Sync.isConnected();
+    syncEls.error.hidden = true;
+    syncEls.noConfig.hidden = configured;
+    syncEls.disconnected.hidden = !configured || connected;
+    syncEls.connected.hidden = !configured || !connected;
+    syncBtn.classList.toggle('syncing', !!connected);
+    if (connected) syncEls.codeText.textContent = window.Sync.getCode();
+  }
+  function syncError(msg) { syncEls.error.textContent = msg; syncEls.error.hidden = false; }
+
+  syncBtn.addEventListener('click', () => {
+    renderSyncSheet();
+    openSheet('syncSheet');
+  });
+
+  syncEls.createBtn.addEventListener('click', async () => {
+    try {
+      syncEls.createBtn.disabled = true;
+      await window.Sync.createCode(state);
+      renderSyncSheet();
+    } catch (e) { syncError(e.message || '作成に失敗しました'); }
+    finally { syncEls.createBtn.disabled = false; }
+  });
+
+  syncEls.joinBtn.addEventListener('click', async () => {
+    const code = syncEls.joinInput.value;
+    if (!code.trim()) { syncError('コードを入力してください'); return; }
+    if (!confirm('この端末の現在のデータは、同期先の内容に置き換わります。続けますか？')) return;
+    try {
+      syncEls.joinBtn.disabled = true;
+      const remote = await window.Sync.joinCode(code);
+      applyRemote(remote);
+      syncEls.joinInput.value = '';
+      renderSyncSheet();
+    } catch (e) { syncError(e.message || '参加に失敗しました'); }
+    finally { syncEls.joinBtn.disabled = false; }
+  });
+
+  syncEls.copyBtn.addEventListener('click', async () => {
+    const code = window.Sync.getCode();
+    try { await navigator.clipboard.writeText(code); syncEls.copyBtn.textContent = 'コピーしました ✓'; }
+    catch { syncEls.copyBtn.textContent = code; }
+    setTimeout(() => { syncEls.copyBtn.textContent = 'コードをコピー'; }, 1500);
+  });
+
+  syncEls.disconnectBtn.addEventListener('click', () => {
+    if (!confirm('この端末の同期を解除しますか？（データは端末に残ります）')) return;
+    window.Sync.disconnect();
+    renderSyncSheet();
+  });
+
   // ---------- 初期化 ----------
   const datalist = $('subjectList');
   for (const s of SUBJECTS) {
@@ -661,6 +742,7 @@
     datalist.appendChild(opt);
   }
 
-  save(); // マイグレーション結果を保存
+  saveLocal(); // マイグレーション結果を保存（pushはしない）
   render();
+  if (window.Sync) window.Sync.init(applyRemote);
 })();

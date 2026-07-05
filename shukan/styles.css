@@ -52,6 +52,7 @@ html, body {
   display: inline-flex;
 }
 .icon-btn:active { background: var(--bg); }
+.icon-btn.syncing { color: var(--primary); }
 .week-select {
   border: 1px solid var(--border);
   background: var(--bg);
@@ -431,3 +432,22 @@ html, body {
   left: 12px;
   display: inline-block;
 }
+
+/* 同期シート追加分 */
+.btn-outline { background: var(--surface); color: var(--primary); border: 1px solid var(--primary); flex: 0 0 auto; padding: 12px 18px; }
+.sync-divider { display: flex; align-items: center; gap: 10px; color: var(--text-soft); font-size: 0.8rem; margin: 4px 0 14px; }
+.sync-divider::before, .sync-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.sync-code {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--primary-dark);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  user-select: all;
+}
+.sync-error { color: var(--danger); font-size: 0.85rem; margin: 4px 0 0; }
+#syncDisconnected .btn, #syncConnected .btn { width: 100%; margin-bottom: 12px; }
