@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>在庫管理</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="在庫管理" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <button id="pageMenuBtn" class="page-menu-btn" aria-label="ページを切り替え">
+        <span id="pageName" class="app-title">れいぞうこ</span>
+        <svg class="caret" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M7 10l5 5 5-5Z"/></svg>
+      </button>
+      <div class="header-actions">
+        <button id="recipeBtn" class="icon-btn" aria-label="作れるレシピ">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M8.1 13.34l2.83-2.83L3.91 3.5a4 4 0 0 0 0 5.66l4.19 4.18Zm6.78-1.81a5.5 5.5 0 0 0 5.17-1.4 5.5 5.5 0 0 0 0-7.78l-9.2 9.2 9.2 9.2 1.41-1.41-4.6-4.6 1.42-1.42 4.6 4.6 1.41-1.41-5.81-5.79Z"/></svg>
+        </button>
+        <button id="syncBtn" class="icon-btn" aria-label="端末間で同期">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14a6 6 0 0 0 6 6h13a5 5 0 0 0 .35-9.96ZM14 13v4h-4v-4H7l5-5 5 5h-3Z"/></svg>
+        </button>
+        <button id="searchToggle" class="icon-btn" aria-label="検索">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="searchBar" class="search-bar" hidden>
+      <input id="searchInput" type="search" placeholder="名称・タグで検索" />
+    </div>
+    <div id="tagFilter" class="tag-filter"></div>
+  </header>
+
+  <main id="main" class="content">
+    <ul id="itemList" class="item-list"></ul>
+    <div id="emptyState" class="empty-state" hidden>
+      <div class="empty-emoji">🧊</div>
+      <p class="empty-title">まだアイテムがありません</p>
+      <p class="empty-sub">右下の <strong>＋</strong> から追加しましょう</p>
+    </div>
+  </main>
+
+  <button id="fab" class="fab" aria-label="アイテムを追加">
+    <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></svg>
+  </button>
+
+  <!-- 本日更新フキダシ（FABの左） -->
+  <button id="todayBubble" class="today-bubble" hidden aria-label="本日更新を表示">
+    <span class="bubble-count" id="bubbleCount"></span>
+    <span class="bubble-sub" id="bubbleSub"></span>
+  </button>
+
+  <!-- 追加 / 編集シート -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 id="sheetTitle" class="sheet-title">アイテムを追加</h2>
+      <form id="itemForm" class="form">
+        <label class="field">
+          <span class="field-label">名称</span>
+          <input id="fName" type="text" required placeholder="例）牛乳" autocomplete="off" />
+        </label>
+
+        <div class="field">
+          <span class="field-label">残量</span>
+          <div class="level-display">
+            <span id="levelLabel" class="level-label">未使用</span>
+          </div>
+          <input id="fLevel" class="level-slider" type="range" min="0" max="4" step="1" value="4" />
+          <div class="level-ticks">
+            <span>なし</span><span>わずか</span><span>半分</span><span>ほぼ</span><span>未使用</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">タグ</span>
+          <div id="tagChoices" class="tag-choices"></div>
+        </div>
+
+        <input type="hidden" id="fId" />
+        <div class="form-actions">
+          <button type="button" id="deleteBtn" class="btn btn-danger" hidden>削除</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ページ管理シート -->
+  <div id="pageSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">在庫ページ</h2>
+      <ul id="pageList" class="page-list"></ul>
+      <button id="addPageBtn" class="btn btn-primary" type="button">＋ 新しいページを追加</button>
+    </div>
+  </div>
+
+  <!-- レシピシート -->
+  <div id="recipeSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">作れるレシピ</h2>
+      <p id="recipeIntro" class="sync-note"></p>
+      <div id="recipeBody"></div>
+    </div>
+  </div>
+
+  <!-- タグ管理シート -->
+  <div id="tagSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">タグの管理</h2>
+      <p class="sync-note">タグの追加・名前変更・削除ができます。名前を変えると、そのタグが付いた全アイテムにも反映されます。</p>
+      <ul id="tagManageList" class="tag-list"></ul>
+      <div class="join-row">
+        <input id="newTagInput" type="text" placeholder="新しいタグ名" autocomplete="off" />
+        <button id="addTagBtn" class="btn btn-primary" type="button">追加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 同期シート -->
+  <div id="syncSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title">端末間で同期</h2>
+
+      <p id="syncNoConfig" class="sync-note" hidden>
+        同期の初期設定（Firebase）がまだ完了していません。設定が入るとこの画面から同期コードを発行・参加できます。
+      </p>
+
+      <div id="syncDisconnected" hidden>
+        <p class="sync-note">家族の端末と在庫を共有できます。1台で「コードを作成」し、その<strong>同期コード</strong>を他の端末で入力すると、同じ在庫がリアルタイムに同期されます。</p>
+        <button id="createCodeBtn" class="btn btn-primary" type="button">新しい同期コードを作成</button>
+        <div class="sync-divider"><span>または</span></div>
+        <div class="join-row">
+          <input id="joinInput" type="text" placeholder="同期コードを入力" autocomplete="off" autocapitalize="characters" />
+          <button id="joinBtn" class="btn btn-outline" type="button">参加</button>
+        </div>
+        <p id="syncError" class="sync-error" hidden></p>
+      </div>
+
+      <div id="syncConnected" hidden>
+        <p class="sync-note">この端末は同期中です。下のコードを家族に共有してください。</p>
+        <div class="sync-code" id="syncCodeText"></div>
+        <button id="copyCodeBtn" class="btn btn-primary" type="button">コードをコピー</button>
+        <button id="disconnectBtn" class="btn btn-danger-full" type="button">この端末の同期を解除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="sync.js"></script>
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
