@@ -123,6 +123,12 @@ function formatTime(ts) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+// ---------- 買い物リスト（残量なしのアイテム） ----------
+const SHOPPING_FILTER = '__shopping__';
+function shoppingItems() {
+  return items().filter((it) => it.level === 0).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
 // ---------- 要素 ----------
 const el = {
   list: document.getElementById('itemList'),
@@ -142,13 +148,18 @@ function visibleItems() {
   return items()
     .filter((it) => {
       if (activeTag === TODAY_FILTER) return isToday(it.updatedAt);
+      if (activeTag === SHOPPING_FILTER) return it.level === 0;
       return !activeTag || it.tags.includes(activeTag);
     })
     .filter((it) => {
       if (!q) return true;
       return it.name.toLowerCase().includes(q) || it.tags.some((t) => t.toLowerCase().includes(q));
     })
-    .sort((a, b) => (activeTag === TODAY_FILTER ? b.updatedAt - a.updatedAt : b.createdAt - a.createdAt));
+    .sort((a, b) => (
+      activeTag === TODAY_FILTER || activeTag === SHOPPING_FILTER
+        ? (b.updatedAt || 0) - (a.updatedAt || 0)
+        : b.createdAt - a.createdAt
+    ));
 }
 
 // ---------- 描画 ----------
@@ -217,16 +228,28 @@ function card(it) {
 function renderTagFilter() {
   const tags = usedTags();
   const today = todayItems();
+  const shopping = shoppingItems();
   el.tagFilter.innerHTML = '';
   // 本日更新が無いのにそのフィルタ中なら解除
   if (activeTag === TODAY_FILTER && today.length === 0) activeTag = null;
-  if (tags.length === 0 && today.length === 0) return;
+  // 在庫切れが無いのに買い物リスト表示中なら解除
+  if (activeTag === SHOPPING_FILTER && shopping.length === 0) activeTag = null;
+  if (tags.length === 0 && today.length === 0 && shopping.length === 0) return;
 
   const all = document.createElement('button');
   all.className = 'filter-chip' + (activeTag ? '' : ' active');
   all.textContent = 'すべて';
   all.onclick = () => { activeTag = null; render(); };
   el.tagFilter.appendChild(all);
+
+  // 在庫切れがあれば買い物リストチップ
+  if (shopping.length) {
+    const sb = document.createElement('button');
+    sb.className = 'filter-chip shopping-chip' + (activeTag === SHOPPING_FILTER ? ' active' : '');
+    sb.innerHTML = `🛒 買い物リスト <span class="shopping-count">${shopping.length}</span>`;
+    sb.onclick = () => { activeTag = activeTag === SHOPPING_FILTER ? null : SHOPPING_FILTER; render(); };
+    el.tagFilter.appendChild(sb);
+  }
 
   // 当日更新があれば赤い特別チップ
   if (today.length) {

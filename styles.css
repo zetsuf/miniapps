@@ -111,6 +111,27 @@ html, body {
 }
 .today-chip.active .today-count { background: #fff; color: var(--danger); }
 
+/* 買い物リストの特別チップ（オレンジで区別） */
+.filter-chip.shopping-chip {
+  border-color: #f97316;
+  color: #f97316;
+  font-weight: 700;
+}
+.filter-chip.shopping-chip.active {
+  background: #f97316;
+  border-color: #f97316;
+  color: #fff;
+}
+.shopping-count {
+  background: #f97316;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.shopping-chip.active .shopping-count { background: #fff; color: #f97316; }
+
 /* 本日更新フキダシ（FABの左） */
 .today-bubble {
   position: fixed;
