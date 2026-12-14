@@ -1,6 +1,6 @@
 # miniapps — ミニアプリ集約リポジトリ
 
-fridge-stock / toeic-tango / shukan を1つのリポジトリにまとめ、GitHub Pages (https://zetsuf.github.io/miniapps/) で公開している。各アプリはサブディレクトリで完結する独立した静的アプリ（相互依存なし）。
+fridge-stock / toeic-tango / shukan / chomiryo を1つのリポジトリにまとめ、GitHub Pages (https://zetsuf.github.io/miniapps/) で公開している。各アプリはサブディレクトリで完結する独立した静的アプリ（相互依存なし）。
 
 ## 経緯
 - 2026-07-05: 元々 fridge-stock リポジトリに誤って同居していた shukan を分離し、fridge-stock・toeic-tango と合わせてこのリポジトリに統合。旧単体リポジトリ（zetsuf/fridge-stock, zetsuf/toeic-tango）の GitHub Pages は停止済み。以後の開発・デプロイはこのリポジトリで行う
@@ -9,6 +9,7 @@ fridge-stock / toeic-tango / shukan を1つのリポジトリにまとめ、GitH
 - `fridge-stock/CLAUDE.md` — 冷蔵庫在庫管理（Firebase Firestore 同期）
 - `toeic-tango/CLAUDE.md` — TOEIC単語帳
 - `shukan/README.md` — 週案ツール
+- `chomiryo/README.md` — 調味料チェック（fridge-stock の軽量代替。Firestore 同期）
 
 ## コマンド
 - ローカルプレビュー: 各アプリディレクトリ内で `node server.js`（ポート番号は各アプリの launch.json 参照）
