@@ -1,5 +1,5 @@
 // Service Worker — ネットワーク優先 + オフライン用キャッシュ
-const CACHE = 'chomiryo-v2';
+const CACHE = 'chomiryo-v3';
 const ASSETS = [
   './',
   './index.html',

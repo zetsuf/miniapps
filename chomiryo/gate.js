@@ -2,7 +2,7 @@
 // 見た目だけの鍵（ページの中身を読めば外せる）。データの守りは共有コード側。
 // 合言葉を変えるときは、node -e で sha256('chomiryo:' + 新しい合言葉) を計算して HASH を差し替える。
 (function () {
-  const HASH = '3c983e849932cac5aa0622d5f72e4831ed5c940953a22dca2aa886484d994244';
+  const HASH = 'e1811005c04fccf7961da599714e16c761e6d39d867362c96756ae0cb617c299';
   const KEY = 'chomiryo.unlocked';
 
   async function sha(text) {
