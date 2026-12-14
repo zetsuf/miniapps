@@ -1,11 +1,12 @@
 // Service Worker — ネットワーク優先 + オフライン用キャッシュ
-const CACHE = 'chomiryo-v1';
+const CACHE = 'chomiryo-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './sync.js',
+  './gate.js',
   './firebase-config.js',
   './manifest.webmanifest',
   './icon-192.png',

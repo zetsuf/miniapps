@@ -10,6 +10,7 @@
 
 ## 構成
 - `app.js` — 画面とローカル保存（localStorage `chomiryo.items`）
+- `gate.js` — 合言葉の入力画面（SHA-256 ハッシュと照合。見た目だけの鍵で、ページの中身を読めば外せる。合言葉を変えるときは HASH を差し替え）
 - `sync.js` / `firebase-config.js` — Firestore 同期。fridge-stock と同じプロジェクト `reizoko-b25f8`、コレクション `chomiryo-households/{共有コード}`。品目ごとにフィールド更新（`items.<id>`）するので、2台で同時に別の品目を操作しても片方が消えない
 - `manifest.webmanifest` / `sw.js` — PWA（オフライン対応）
 - `gen-icons.js` — `icon.svg` から PNG アイコンを生成（Playwright 使用）

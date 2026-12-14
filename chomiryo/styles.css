@@ -76,3 +76,14 @@ section { margin-bottom: 22px; }
 .code-view { font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; text-align: center; padding: 10px; background: #fafaf9; border-radius: 10px; user-select: all; }
 .dlg-msg { min-height: 1em; margin: 10px 0 0; font-size: .85rem; color: var(--accent); }
 .dlg-msg:empty { display: none; }
+
+/* ---------- 合言葉 ---------- */
+body.locked > :not(#gate):not(script) { display: none !important; }
+.gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 100; padding: 20px; }
+.gate[hidden] { display: none; }
+.gate-box { width: min(92vw, 320px); text-align: center; }
+.gate-icon { font-size: 3rem; }
+.gate-box h2 { margin: 6px 0 4px; }
+.gate-box p { margin: 0 0 14px; color: var(--soft); font-size: .9rem; }
+.gate-box input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 20px; text-align: center; letter-spacing: .3em; }
+.gate-msg { margin-top: 10px !important; color: var(--out) !important; min-height: 1.2em; }

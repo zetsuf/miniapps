@@ -1,5 +1,5 @@
 // ===== 調味料チェック =====
-(function () {
+window.startApp = function () {
   const KEY = 'chomiryo.items';
   const DEFAULTS = [
     '醤油', 'みりん', '料理酒', '酢', '砂糖', '塩', 'こしょう', '味噌',
@@ -169,4 +169,4 @@
       join(code).then(() => toast('共有に参加しました')).catch((e) => openSync(e.message));
     }
   }
-})();
+};
