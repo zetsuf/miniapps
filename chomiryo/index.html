@@ -24,41 +24,19 @@
       <p id="gateMsg" class="gate-msg"></p>
     </form>
   </div>
-  <header class="app-header">
-    <h1>調味料チェック</h1>
-    <div class="header-actions">
-      <button id="syncBtn" class="icon-btn" aria-label="家族と共有">
-        <span id="syncDot" class="sync-dot"></span>
-        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05A4.22 4.22 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z"/></svg>
-      </button>
-      <button id="editBtn" class="icon-btn" aria-label="品目を編集">
-        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
-      </button>
-    </div>
-  </header>
-
   <main>
-    <section class="buy">
-      <div class="section-head">
-        <h2>買うもの <span id="buyCount" class="count"></span></h2>
-        <button id="shareListBtn" class="text-btn" hidden>送る</button>
-      </div>
-      <ul id="buyList" class="buy-list"></ul>
-      <p id="buyEmpty" class="buy-empty">買い忘れなし 👍</p>
-    </section>
-
-    <section class="all">
-      <div class="section-head">
-        <h2 id="allTitle">ぜんぶ</h2>
-        <span class="hint" id="allHint">タップで「なし」⇔「あり」</span>
-      </div>
-      <div id="grid" class="grid"></div>
-      <form id="addForm" class="add-form" hidden>
-        <input id="addInput" type="text" placeholder="調味料を追加（例：豆板醤）" maxlength="20" autocomplete="off" />
-        <button type="submit" class="primary-btn">追加</button>
-      </form>
-    </section>
+    <div id="grid" class="grid"></div>
   </main>
+
+  <div class="fabs">
+    <button id="syncBtn" class="fab" aria-label="家族と共有">
+      <span id="syncDot" class="sync-dot"></span>
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05A4.22 4.22 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z"/></svg>
+    </button>
+    <button id="editBtn" class="fab" aria-label="品目を編集">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
+    </button>
+  </div>
 
   <div id="toast" class="toast" hidden></div>
 

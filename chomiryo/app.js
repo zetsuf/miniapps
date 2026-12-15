@@ -47,21 +47,6 @@ window.startApp = function () {
   // ---------- 描画 ----------
   function render() {
     const list = sorted();
-    const outs = list.filter(([, it]) => it.out).sort((a, b) => a[1].t - b[1].t);
-
-    // 買うもの
-    const ul = $('buyList');
-    ul.innerHTML = '';
-    outs.forEach(([id, it]) => {
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="buy-name"></span><button class="bought-btn">買った</button>';
-      li.querySelector('.buy-name').textContent = it.name;
-      li.querySelector('.bought-btn').onclick = () => { toggle(id); toast(it.name + ' を「あり」にしました'); };
-      ul.appendChild(li);
-    });
-    $('buyCount').textContent = outs.length ? outs.length : '';
-    $('buyEmpty').hidden = outs.length > 0;
-    $('shareListBtn').hidden = outs.length === 0;
 
     // ぜんぶ
     const grid = $('grid');
@@ -80,10 +65,14 @@ window.startApp = function () {
       grid.appendChild(b);
     });
 
+    if (editing) {
+      const add = document.createElement('button');
+      add.className = 'tile add-tile';
+      add.innerHTML = '<span class="tile-name">＋ 追加</span>';
+      add.onclick = addItem;
+      grid.appendChild(add);
+    }
     document.body.classList.toggle('is-editing', editing);
-    $('addForm').hidden = !editing;
-    $('allTitle').textContent = editing ? '編集中' : 'ぜんぶ';
-    $('allHint').textContent = editing ? 'タップで削除' : 'タップで「なし」⇔「あり」';
     $('syncDot').className = 'sync-dot' + (Sync.isConnected() ? ' on' : '');
   }
 
@@ -98,17 +87,15 @@ window.startApp = function () {
 
   // ---------- 編集 ----------
   $('editBtn').onclick = () => { editing = !editing; render(); };
-  $('addForm').onsubmit = (e) => {
-    e.preventDefault();
-    const name = $('addInput').value.trim();
+  function addItem() {
+    const name = (prompt('追加する調味料の名前') || '').trim();
     if (!name) return;
     if (Object.values(items).some((it) => it.name === name)) { toast('すでにあります'); return; }
     const maxOrder = Math.max(-1, ...Object.values(items).map((it) => it.order));
     setItem(newId(), { name, out: false, order: maxOrder + 1, t: Date.now() });
-    $('addInput').value = '';
-  };
+  }
 
-  // ---------- 買うものリストを送る ----------
+  // ---------- 送る ----------
   async function shareText(text, title) {
     if (navigator.share) {
       try { await navigator.share({ title, text }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -116,11 +103,6 @@ window.startApp = function () {
     try { await navigator.clipboard.writeText(text); toast('コピーしました'); }
     catch { prompt('コピーしてください', text); }
   }
-  $('shareListBtn').onclick = () => {
-    const names = sorted().filter(([, it]) => it.out).map(([, it]) => '・' + it.name);
-    shareText('買うもの\n' + names.join('\n'), '買うもの');
-  };
-
   // ---------- 共有ダイアログ ----------
   const dlg = $('syncDialog');
   function inviteUrl() {
