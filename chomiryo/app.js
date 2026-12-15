@@ -33,6 +33,7 @@ window.startApp = function () {
   }
   const collator = new Intl.Collator('ja');
   function yomiOf(it) {
+    if (!window.Yomi) return it.name; // 古い index.html がキャッシュに残っていても動くように
     return it.yomi || Yomi.auto(it.name) || Yomi.kataToHira(it.name);
   }
 
@@ -98,8 +99,8 @@ window.startApp = function () {
     if (!name) return;
     if (Object.values(items).some((it) => it.name === name)) { toast('すでにあります'); return; }
     const item = { name, out: false, t: Date.now() };
-    if (!Yomi.auto(name)) {
-      const yomi = Yomi.kataToHira((prompt(`「${name}」の読みがなを入力してください（並び順に使います）`) || '').trim());
+    if (window.Yomi && !Yomi.auto(name)) {
+      const yomi = window.Yomi.kataToHira((prompt(`「${name}」の読みがなを入力してください（並び順に使います）`) || '').trim());
       if (yomi) item.yomi = yomi;
     }
     setItem(newId(), item);
