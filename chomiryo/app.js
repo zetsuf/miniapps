@@ -9,7 +9,7 @@ window.startApp = function () {
     '焼肉のたれ', 'ドレッシング',
   ];
 
-  // items: { id: { name, out, order, t } }
+  // items: { id: { name, out, t, yomi? } }  yomi は自動で作れないときだけ保存
   let items = load();
   let editing = false;
 
@@ -21,13 +21,19 @@ window.startApp = function () {
       if (v && typeof v === 'object') return v;
     } catch {}
     const init = {};
-    DEFAULTS.forEach((name, i) => { init[newId()] = { name, out: false, order: i, t: 0 }; });
+    DEFAULTS.forEach((name) => { init[newId()] = { name, out: false, t: 0 }; });
     return init;
   }
   function save() { localStorage.setItem(KEY, JSON.stringify(items)); }
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function sorted() {
-    return Object.entries(items).sort((a, b) => a[1].order - b[1].order);
+    // なし を先頭に、その中と あり の中はそれぞれ読みのあいうえお順
+    return Object.entries(items).sort((a, b) =>
+      (b[1].out - a[1].out) || collator.compare(yomiOf(a[1]), yomiOf(b[1])));
+  }
+  const collator = new Intl.Collator('ja');
+  function yomiOf(it) {
+    return it.yomi || Yomi.auto(it.name) || Yomi.kataToHira(it.name);
   }
 
   function setItem(id, item) {
@@ -91,8 +97,12 @@ window.startApp = function () {
     const name = (prompt('追加する調味料の名前') || '').trim();
     if (!name) return;
     if (Object.values(items).some((it) => it.name === name)) { toast('すでにあります'); return; }
-    const maxOrder = Math.max(-1, ...Object.values(items).map((it) => it.order));
-    setItem(newId(), { name, out: false, order: maxOrder + 1, t: Date.now() });
+    const item = { name, out: false, t: Date.now() };
+    if (!Yomi.auto(name)) {
+      const yomi = Yomi.kataToHira((prompt(`「${name}」の読みがなを入力してください（並び順に使います）`) || '').trim());
+      if (yomi) item.yomi = yomi;
+    }
+    setItem(newId(), item);
   }
 
   // ---------- 送る ----------
